@@ -104,28 +104,32 @@ export function SearchResults() {
 	const { setSidebar2 } = useContext(SidebarContext)!
 	const { Icon, searchResults } = useContext(SearchContext)!
 	const { setSelectedName, setSelectedSvgElement } = useContext(SetSearchConfigContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	return <>
 		<Suspense fallback={<SkeletonFallback />}>
 			<GridScaffold>
-				{searchResults.map(({ name, indexes }) =>
-					<div key={name} className="flex flex-col gap-8">
-						<button className="flex justify-center align-center h-$grid-item-size w-$grid-item-size" onClick={e => {
-							setSidebar2(true)
-							setSelectedName(name)
-							setSelectedSvgElement(e.currentTarget.querySelector("svg"))
-						}}>
-							<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={name} />
-						</button>
-						<div className="flex justify-center align-center h-24">
-							<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
-								<Highlight indexes={indexes}>
-									{name}
-								</Highlight>
-							</styled.TypographySearchResult>
+				{searchResults.map(({ name, nameZh, indexes }) => {
+					const displayName = languageContext.language === "zh-CN" ? nameZh : name
+					return (
+						<div key={name} className="flex flex-col gap-8">
+							<button className="flex justify-center align-center h-$grid-item-size w-$grid-item-size" onClick={e => {
+								setSidebar2(true)
+								setSelectedName(name)
+								setSelectedSvgElement(e.currentTarget.querySelector("svg"))
+							}}>
+								<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={name} />
+							</button>
+							<div className="flex justify-center align-center h-24">
+								<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
+									<Highlight indexes={indexes}>
+										{displayName}
+									</Highlight>
+								</styled.TypographySearchResult>
+							</div>
 						</div>
-					</div>
-				)}
+					)
+				})}
 			</GridScaffold>
 		</Suspense>
 	</>
