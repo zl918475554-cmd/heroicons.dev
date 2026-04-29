@@ -16,6 +16,7 @@ import TAGS_V1 from "../data/hero-v1-tags.json"
 import TAGS_V2 from "../data/hero-v2-tags.json"
 import TAGS_V1_ZH from "../data/hero-v1-tags-zh.json"
 import TAGS_V2_ZH from "../data/hero-v2-tags-zh.json"
+import { iconNamesZhCN } from "../i18n/icon-names"
 
 export const SearchConfigContext =
 	createContext<{
@@ -60,7 +61,7 @@ export const SearchContext =
 		manifest:              typeof manifestV1 | typeof manifestV2 // Computed
 		Icon:                  LazyExoticComponent<any>              // Computed
 		search:                string
-		searchResults:         { name: string, indexes: readonly [number, number] | null }[] // Computed
+		searchResults:         { name: string, nameZh: string, indexes: readonly [number, number] | null }[] // Computed
 	} | null>(null)
 export const SetSearchContext =
 	createContext<{
@@ -141,10 +142,10 @@ export function StateProvider({ children }: PropsWithChildren) {
 	//// 	}
 	//// }, [_results, search])
 
-	const _searchResultsFallback = useMemo(() => manifest.map(name => ({ name, indexes: null })), [manifest])
+	const _searchResultsFallback = useMemo(() => manifest.map(name => ({ name, nameZh: iconNamesZhCN[name] || name, indexes: null })), [manifest])
 	const searchResults = useMemo(() => {
-		const a: { name: string, indexes: readonly [number, number] | null }[] = []
-		const b: { name: string, indexes: readonly [number, number] | null }[] = []
+		const a: { name: string, nameZh: string, indexes: readonly [number, number] | null }[] = []
+		const b: { name: string, nameZh: string, indexes: readonly [number, number] | null }[] = []
 		if (_canonicalSearch === "") { return _searchResultsFallback }
 
 		let TAGS: typeof TAGS_V1 | typeof TAGS_V2
@@ -163,12 +164,13 @@ export function StateProvider({ children }: PropsWithChildren) {
 		}
 
 		for (const name of manifest) {
+			const nameZh = iconNamesZhCN[name] || name
 			if (language === "zh-CN") {
 				const tags = TAGS[toKebabCase(name) as keyof typeof TAGS]
 				if (tags !== undefined) {
 					for (const tag of tags) {
 						if (tag.includes(_canonicalSearch)) {
-							b.push({ name, indexes: null })
+							b.push({ name, nameZh, indexes: null })
 							break
 						}
 					}
@@ -176,13 +178,13 @@ export function StateProvider({ children }: PropsWithChildren) {
 			} else {
 				const indexes = searchImpl(name, _canonicalSearch)
 				if (indexes !== null) {
-					a.push({ name, indexes })
+					a.push({ name, nameZh, indexes })
 				} else {
 					const tags = TAGS[toKebabCase(name) as keyof typeof TAGS]
 					if (tags !== undefined) {
 						for (const tag of tags) {
 							if (tag.startsWith(_canonicalSearch.toLowerCase())) {
-								b.push({ name, indexes: null })
+								b.push({ name, nameZh, indexes: null })
 								break
 							}
 						}
