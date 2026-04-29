@@ -1,10 +1,10 @@
 import * as styled from "./css/bindings"
 
-import { PropsWithChildren, Suspense, useContext, useEffect } from "react"
+import { PropsWithChildren, Suspense, useContext, useEffect, useMemo } from "react"
 import { iota } from "./lib/iota"
 import { DispatchProgressBarContext } from "./progress-bar"
 import { SidebarContext } from "./providers/sidebars"
-import { SearchContext, SetSearchConfigContext, SetSearchContext } from "./providers/state"
+import { SearchConfigContext, SearchContext, SetSearchConfigContext, SetSearchContext } from "./providers/state"
 
 export function SearchBar() {
 	const { search } = useContext(SearchContext)!
@@ -101,29 +101,66 @@ function Highlight({ children, indexes }: PropsWithChildren<{ indexes: readonly 
 export function SearchResults() {
 	const { setSidebar2 } = useContext(SidebarContext)!
 	const { Icon, searchResults } = useContext(SearchContext)!
-	const { setSelectedName, setSelectedSvgElement } = useContext(SetSearchConfigContext)!
+	const { selectedNames, batchColor } = useContext(SearchConfigContext)!
+	const { setSelectedName, setSelectedSvgElement, toggleIconSelection } = useContext(SetSearchConfigContext)!
+
+	const selectedSet = useMemo(() => new Set(selectedNames), [selectedNames])
 
 	return <>
 		<Suspense fallback={<SkeletonFallback />}>
 			<GridScaffold>
-				{searchResults.map(({ name, indexes }) =>
-					<div key={name} className="flex flex-col gap-8">
-						<button className="flex justify-center align-center h-$grid-item-size w-$grid-item-size" onClick={e => {
-							setSidebar2(true)
-							setSelectedName(name)
-							setSelectedSvgElement(e.currentTarget.querySelector("svg"))
-						}}>
-							<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={name} />
-						</button>
-						<div className="flex justify-center align-center h-24">
-							<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
-								<Highlight indexes={indexes}>
-									{name}
-								</Highlight>
-							</styled.TypographySearchResult>
+				{searchResults.map(({ name, indexes }) => {
+					const isSelected = selectedSet.has(name)
+					return (
+						<div key={name} className="flex flex-col gap-8">
+							<div className="relative flex justify-center align-center h-$grid-item-size w-$grid-item-size">
+								<div
+									className="absolute t-8 r-8 w-16 h-16 rounded-1e3 z-10 cursor-pointer flex justify-center align-center"
+									style={{ backgroundColor: isSelected ? batchColor : 'transparent', border: isSelected ? 'none' : '2px solid var(--soft-fill-color)' }}
+									onClick={e => {
+										e.stopPropagation()
+										const svgElement = e.currentTarget.parentElement?.querySelector("svg")
+										toggleIconSelection(name, svgElement || null)
+									}}
+								>
+									{isSelected && (
+										<svg className="w-10 h-10" fill="none" stroke="white" strokeWidth={3} viewBox="0 0 24 24">
+											<path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+										</svg>
+									)}
+								</div>
+								<button
+									className={`flex justify-center align-center h-$grid-item-size w-$grid-item-size transition-all ${isSelected ? 'ring-2 ring-offset-2' : ''}`}
+									style={{
+										ringColor: batchColor,
+										ringOffsetColor: 'var(--base-color)'
+									} as any}
+									onClick={e => {
+										setSidebar2(true)
+										setSelectedName(name)
+										setSelectedSvgElement(e.currentTarget.querySelector("svg"))
+									}}
+								>
+									<Icon
+										className="h-32 w-32"
+										style={{
+											...iconStyles,
+											color: isSelected ? batchColor : undefined
+										}}
+										name={name}
+									/>
+								</button>
+							</div>
+							<div className="flex justify-center align-center h-24">
+								<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
+									<Highlight indexes={indexes}>
+										{name}
+									</Highlight>
+								</styled.TypographySearchResult>
+							</div>
 						</div>
-					</div>
-				)}
+					)
+				})}
 			</GridScaffold>
 		</Suspense>
 	</>

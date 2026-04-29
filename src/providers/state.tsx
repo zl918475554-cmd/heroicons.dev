@@ -20,6 +20,9 @@ export const SearchConfigContext =
 		strokeWidth:           number
 		selectedName:          string
 		selectedSvgElement:    SVGSVGElement | null
+		selectedNames:         string[]
+		selectedSvgElements:   Map<string, SVGSVGElement>
+		batchColor:            string
 		copyAs:                CopyAsValue
 		strictJsx:             boolean
 		exportComponent:       boolean
@@ -34,6 +37,11 @@ export const SetSearchConfigContext =
 		setStrokeWidth:        Dispatch<SetStateAction<number>>
 		setSelectedName:       Dispatch<SetStateAction<string>>
 		setSelectedSvgElement: Dispatch<SetStateAction<SVGSVGElement | null>>
+		setSelectedNames:      Dispatch<SetStateAction<string[]>>
+		setSelectedSvgElements: Dispatch<SetStateAction<Map<string, SVGSVGElement>>>
+		setBatchColor:         Dispatch<SetStateAction<string>>
+		toggleIconSelection:   (name: string, svgElement: SVGSVGElement | null) => void
+		clearAllSelections:    () => void
 		setCopyAs:             Dispatch<SetStateAction<CopyAsValue>>
 		setStrictJsx:          Dispatch<SetStateAction<boolean>>
 		setExportComponent:    Dispatch<SetStateAction<boolean>>
@@ -71,12 +79,38 @@ export function StateProvider({ children }: PropsWithChildren) {
 	const [strokeWidth, setStrokeWidth] = useState(() => searchParams.number({ key: "strokeWidth", min: ICON_STROKE_WIDTH_MIN, max: ICON_STROKE_WIDTH_MAX, initialValue: INITIAL_ICON_STROKE_WIDTH }))
 	const [selectedName, setSelectedName] = useState("")
 	const [selectedSvgElement, setSelectedSvgElement] = useState<SVGSVGElement | null>(null)
+	const [selectedNames, setSelectedNames] = useState<string[]>([])
+	const [selectedSvgElements, setSelectedSvgElements] = useState<Map<string, SVGSVGElement>>(new Map())
+	const [batchColor, setBatchColor] = useState("#000000")
 	const [copyAs, setCopyAs] = useState(() => searchParams.string<CopyAsValue>({ key: "copyAs", oneOf: CopyAs, initialValue: "code" }))
 	const [strictJsx, setStrictJsx] = useState(() => searchParams.bool({ key: "strictJsx", initialValue: false }))
 	const [exportComponent, setExportComponent] = useState(() => searchParams.bool({ key: "exportComponent", initialValue: false }))
 	const [typescript, setTypescript] = useState(() => searchParams.bool({ key: "typescript", initialValue: false }))
 	const [addImportStatement, setAddImportStatement] = useState(() => searchParams.bool({ key: "addImportStatement", initialValue: true }))
 	const [framework, setFramework] = useState<FrameworkValue>(() => searchParams.string<FrameworkValue>({ key: "framework", oneOf: Frameworks, initialValue: "svg" }))
+
+	const toggleIconSelection = useCallback((name: string, svgElement: SVGSVGElement | null) => {
+		setSelectedNames(prev => {
+			if (prev.includes(name)) {
+				const newMap = new Map(selectedSvgElements)
+				newMap.delete(name)
+				setSelectedSvgElements(newMap)
+				return prev.filter(n => n !== name)
+			} else {
+				if (svgElement) {
+					const newMap = new Map(selectedSvgElements)
+					newMap.set(name, svgElement)
+					setSelectedSvgElements(newMap)
+				}
+				return [...prev, name]
+			}
+		})
+	}, [selectedSvgElements])
+
+	const clearAllSelections = useCallback(() => {
+		setSelectedNames([])
+		setSelectedSvgElements(new Map())
+	}, [])
 
 	//////////////////////////////////////////////////////////////////////////////
 
@@ -209,6 +243,9 @@ export function StateProvider({ children }: PropsWithChildren) {
 		setStrokeWidth(INITIAL_ICON_STROKE_WIDTH)
 		setSelectedName("")
 		setSelectedSvgElement(null)
+		setSelectedNames([])
+		setSelectedSvgElements(new Map())
+		setBatchColor("#000000")
 		setCopyAs("code")
 		setStrictJsx(false)
 		setExportComponent(false)
@@ -220,6 +257,9 @@ export function StateProvider({ children }: PropsWithChildren) {
 	const resetClipboard = useCallback(() => {
 		setSelectedName("")
 		setSelectedSvgElement(null)
+		setSelectedNames([])
+		setSelectedSvgElements(new Map())
+		setBatchColor("#000000")
 		setCopyAs("code")
 		setStrictJsx(false)
 		setExportComponent(false)
@@ -239,6 +279,9 @@ export function StateProvider({ children }: PropsWithChildren) {
 			strokeWidth,
 			selectedName,
 			selectedSvgElement,
+			selectedNames,
+			selectedSvgElements,
+			batchColor,
 			copyAs,
 			strictJsx,
 			exportComponent,
@@ -246,13 +289,17 @@ export function StateProvider({ children }: PropsWithChildren) {
 			addImportStatement,
 			framework,
 			clipboard,
-		}), [addImportStatement, clipboard, copyAs, exportComponent, framework, selectedName, selectedSvgElement, size, strictJsx, strokeWidth, typescript])}>
+		}), [addImportStatement, batchColor, clipboard, copyAs, exportComponent, framework, selectedName, selectedNames, selectedSvgElement, selectedSvgElements, size, strictJsx, strokeWidth, typescript])}>
 			<SetSearchConfigContext.Provider value={useMemo(() => ({
-				setIconset,
 				setSize,
 				setStrokeWidth,
 				setSelectedName,
 				setSelectedSvgElement,
+				setSelectedNames,
+				setSelectedSvgElements,
+				setBatchColor,
+				toggleIconSelection,
+				clearAllSelections,
 				setCopyAs,
 				setStrictJsx,
 				setExportComponent,
@@ -261,7 +308,7 @@ export function StateProvider({ children }: PropsWithChildren) {
 				setFramework,
 				resetAll: resetAllSearchConfig,
 				resetClipboard,
-			}), [resetAllSearchConfig, resetClipboard])}>
+			}), [clearAllSelections, resetAllSearchConfig, resetClipboard, toggleIconSelection])}>
 				<SearchContext.Provider value={useMemo(() => ({
 					iconset,
 					manifest,
