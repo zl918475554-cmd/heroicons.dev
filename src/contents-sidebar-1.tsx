@@ -25,8 +25,9 @@ import {
 } from "./icon-config";
 import { Icon } from "./lib/react/icon";
 import { DispatchProgressBarContext } from "./progress-bar";
-import { SearchContext, SetSearchContext } from "./providers/state";
+import { LanguageContext, SearchContext, SetSearchContext } from "./providers/state";
 import { IconsetValue } from "./types";
+import { t } from "./i18n/translations";
 
 function NavItemTitle({ children }: PropsWithChildren) {
 	return (
@@ -87,6 +88,7 @@ export function Sidebar1() {
 	const { iconset } = useContext(SearchContext)!;
 	const { start, end } = useContext(DispatchProgressBarContext)!;
 	const { setIconset: _setIconset } = useContext(SetSearchContext)!;
+	const languageContext = useContext(LanguageContext)!;
 
 	const [pending, startTransition] = useTransition();
 
@@ -129,9 +131,9 @@ export function Sidebar1() {
 								className="h-16 w-16 [color]-$hard-fill-color [transform]-translateY(15%)"
 								icon={ScaleIcon}
 							/>
-							MIT-licensed
+							{t(languageContext.language, "mitLicensed")}
 						</span>{" "}
-						open source icons by{" "}
+						{t(languageContext.language, "openSourceIconsBy")}{" "}
 						<a
 							className="[color]-$anchor-blue [&:hover]:[text-decoration]-underline"
 							href="https://twitter.com/steveschoger"
@@ -144,58 +146,58 @@ export function Sidebar1() {
 				</div>
 				<nav className="flex flex-col gap-16">
 					<div>
-						<NavItemTitle>VERSION 2</NavItemTitle>
+						<NavItemTitle>{t(languageContext.language, "version2")}</NavItemTitle>
 						<NavItem
 							icon={LightningIcon.V2_20_solid}
 							onClick={(e) => setIconset("v2-16-solid")}
 							data-active={iconset === "v2-16-solid"}
 						>
-							16 PX SOLID
+							{t(languageContext.language, "16PxSolid")}
 						</NavItem>
 						<NavItem
 							icon={LightningIcon.V2_20_solid}
 							onClick={(e) => setIconset("v2-20-solid")}
 							data-active={iconset === "v2-20-solid"}
 						>
-							20 PX SOLID
+							{t(languageContext.language, "20PxSolid")}
 						</NavItem>
 						<NavItem
 							icon={LightningIcon.v2_24_outline}
 							onClick={(e) => setIconset("v2-24-outline")}
 							data-active={iconset === "v2-24-outline"}
 						>
-							24 PX OUTLINE
+							{t(languageContext.language, "24PxOutline")}
 						</NavItem>
 						<NavItem
 							icon={LightningIcon.v2_24_solid}
 							onClick={(e) => setIconset("v2-24-solid")}
 							data-active={iconset === "v2-24-solid"}
 						>
-							24 PX SOLID
+							{t(languageContext.language, "24PxSolid")}
 						</NavItem>
 					</div>
 					<div>
-						<NavItemTitle>VERSION 1 (LEGACY)</NavItemTitle>
+						<NavItemTitle>{t(languageContext.language, "version1Legacy")}</NavItemTitle>
 						<NavItem
 							icon={LightningIcon.v1_20_solid}
 							onClick={(e) => setIconset("v1-20-solid")}
 							data-active={iconset === "v1-20-solid"}
 						>
-							20 PX SOLID
+							{t(languageContext.language, "20PxSolid")}
 						</NavItem>
 						<NavItem
 							icon={LightningIcon.v1_24_outline}
 							onClick={(e) => setIconset("v1-24-outline")}
 							data-active={iconset === "v1-24-outline"}
 						>
-							24 PX OUTLINE
+							{t(languageContext.language, "24PxOutline")}
 						</NavItem>
 					</div>
 				</nav>
 			</section>
 			<section className="absolute b-0 x-0 py-$sidebar-1-inset-y flex flex-col gap-16 bg-$base-color shadow-$hairline-shadow-t">
 				<nav>
-					<NavItemTitle>LINKS</NavItemTitle>
+					<NavItemTitle>{t(languageContext.language, "links")}</NavItemTitle>
 					<NavItemLink
 						icon={GitHubIcon}
 						href="https://github.com/tailwindlabs/heroicons"
@@ -203,7 +205,7 @@ export function Sidebar1() {
 						target="_blank"
 					>
 						<styled.TypographySans className="[color]-$fill-color">
-							Icons
+							{t(languageContext.language, "icons")}
 						</styled.TypographySans>
 					</NavItemLink>
 					<NavItemLink
@@ -213,7 +215,7 @@ export function Sidebar1() {
 						target="_blank"
 					>
 						<styled.TypographySans className="[color]-$fill-color">
-							Website
+							{t(languageContext.language, "website")}
 						</styled.TypographySans>
 					</NavItemLink>
 					<NavItemLink
@@ -223,7 +225,7 @@ export function Sidebar1() {
 						target="_blank"
 					>
 						<styled.TypographySans className="[color]-$fill-color">
-							File
+							{t(languageContext.language, "file")}
 						</styled.TypographySans>
 					</NavItemLink>
 					<NavItemLink
@@ -236,7 +238,7 @@ export function Sidebar1() {
 					>
 						<styled.TypographySans className="[color]-$fill-color">
 							<span className="inline-flex align-center gap-6">
-								Share on Twitter
+								{t(languageContext.language, "shareOnTwitter")}
 								<Icon
 									className="h-20 w-20 [stroke-width]-2 [color]-$twitter-blue"
 									icon={HeartIcon}
@@ -247,7 +249,7 @@ export function Sidebar1() {
 				</nav>
 				<div className="px-$sidebar-1-inset-x">
 					<styled.TypographySans className="[color]-$fill-color">
-						Looking for even more icons? Check out{" "}
+						{t(languageContext.language, "lookingForMoreIcons")}{" "}
 						<a
 							className="[color]-$anchor-blue [&:hover]:[text-decoration]-underline"
 							href="https://feathericons.dev"
@@ -260,7 +262,7 @@ export function Sidebar1() {
 				</div>
 				<div className="px-$sidebar-1-inset-x">
 					<styled.TypographySans className="[color]-$fill-color">
-						Website design and app by{" "}
+						{t(languageContext.language, "websiteDesignAndAppBy")}{" "}
 						<a
 							className="[color]-$anchor-blue [&:hover]:[text-decoration]-underline"
 							href="https://twitter.com/username_ZAYDEK"
@@ -273,16 +275,15 @@ export function Sidebar1() {
 				</div>
 				<div className="px-$sidebar-1-inset-x">
 					<styled.TypographySmallSans className="[color]-$soft-fill-color">
-						Heroicons are{" "}
+						{t(languageContext.language, "heroiconsAre")}{" "}
 						<span className="inline-flex align-baseline gap-6">
-							MIT-licensed.
+							{t(languageContext.language, "mitLicensed")}.
 							<Icon
 								className="h-16 w-16 [color]-$fill-color [transform]-translateY(15%)"
 								icon={ScaleIcon}
 							/>
 						</span>
-						You may use them for commercial and personal application without
-						attribution.
+						{t(languageContext.language, "youMayUseThem")}
 					</styled.TypographySmallSans>
 				</div>
 			</section>

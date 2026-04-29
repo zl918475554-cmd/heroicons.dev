@@ -4,11 +4,13 @@ import { PropsWithChildren, Suspense, useContext, useEffect } from "react"
 import { iota } from "./lib/iota"
 import { DispatchProgressBarContext } from "./progress-bar"
 import { SidebarContext } from "./providers/sidebars"
-import { SearchContext, SetSearchConfigContext, SetSearchContext } from "./providers/state"
+import { LanguageContext, SearchContext, SetSearchConfigContext, SetSearchContext } from "./providers/state"
+import { t } from "./i18n/translations"
 
 export function SearchBar() {
 	const { search } = useContext(SearchContext)!
 	const { setSearch } = useContext(SetSearchContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	return <>
 		<div
@@ -25,7 +27,7 @@ export function SearchBar() {
 				type="text"
 				className="px-calc($search-bar-height_/_2) flex align-center h-$search-bar-height [color]-$fill-color
 					[&::placeholder]:[color]-$soft-fill-color"
-				placeholder="Search Heroicons"
+				placeholder={t(languageContext.language, "searchHeroicons")}
 				value={search}
 				onChange={e => setSearch(e.currentTarget.value)}
 				autoFocus

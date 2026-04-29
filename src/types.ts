@@ -23,3 +23,10 @@ export const Frameworks = [
 ] as const
 
 export type FrameworkValue = typeof Frameworks[number]
+
+export const Languages = [
+	"en",
+	"zh-CN",
+] as const
+
+export type LanguageValue = typeof Languages[number]
