@@ -36,7 +36,8 @@ import {
 } from "./icon-config"
 import { download } from "./lib/download"
 import { Icon } from "./lib/react/icon"
-import { SearchConfigContext, SearchContext, SetSearchConfigContext } from "./providers/state"
+import { LanguageContext, SearchConfigContext, SearchContext, SetSearchConfigContext } from "./providers/state"
+import { t } from "./i18n/translations"
 
 function Hairline() {
 	return <hr className="h-1 bg-$hairline-color" />
@@ -181,14 +182,15 @@ function TextareaButton({
 export function SectionSize() {
 	const { size } = useContext(SearchConfigContext)!
 	const { setSize } = useContext(SetSearchConfigContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	return (
 		<>
 			<section className="py-$sidebar-2-inset-y px-$sidebar-2-inset-x flex flex-col gap-10 [&:nth-child(1)]:pt-48">
 				<div className="flex justify-space-between align-center h-20">
-					<Label>PREVIEW SIZE</Label>
+					<Label>{t(languageContext.language, "previewSize")}</Label>
 					<div className="flex align-center gap-8">
-						<AltLabel>{size.toFixed(0)} PX</AltLabel>
+						<AltLabel>{size.toFixed(0)} {t(languageContext.language, "px")}</AltLabel>
 						<RevertButton onClick={e => setSize(INITIAL_ICON_SIZE)} />
 					</div>
 				</div>
@@ -201,12 +203,13 @@ export function SectionSize() {
 function SectionStrokeWidth() {
 	const { strokeWidth } = useContext(SearchConfigContext)!
 	const { setStrokeWidth } = useContext(SetSearchConfigContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	return (
 		<>
 			<section className="py-$sidebar-2-inset-y px-$sidebar-2-inset-x flex flex-col gap-10 [&:nth-child(1)]:pt-48">
 				<div className="flex justify-space-between align-center h-20">
-					<Label>PREVIEW STROKE WIDTH</Label>
+					<Label>{t(languageContext.language, "previewStrokeWidth")}</Label>
 					<div className="flex align-center gap-8">
 						<AltLabel>{strokeWidth.toFixed(2)}</AltLabel>
 						<RevertButton onClick={e => setStrokeWidth(INITIAL_ICON_STROKE_WIDTH)} />
@@ -236,6 +239,7 @@ function SectionClipboard() {
 		setFramework,
 		resetClipboard,
 	} = useContext(SetSearchConfigContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	// TODO: Move to primary state
 	const extension = useMemo(() => {
@@ -254,13 +258,13 @@ function SectionClipboard() {
 		<>
 			<section className="py-$sidebar-2-inset-y px-$sidebar-2-inset-x flex flex-col gap-10 [&:nth-child(1)]:pt-48">
 				<div className="flex justify-space-between align-center h-20">
-					<Label>COPY AS</Label>
+					<Label>{t(languageContext.language, "copyAs")}</Label>
 					<RevertButton onClick={resetClipboard} />
 				</div>
 				<AriaRadiogroup groupValue={copyAs} setGroupValue={setCopyAs as Dispatch<SetStateAction<string>>}>
 					<div className="grid grid-cols-2 gap-10">
-						<Radio value="code">CODE</Radio>
-						<Radio value="name">NAME</Radio>
+						<Radio value="code">{t(languageContext.language, "code")}</Radio>
+						<Radio value="name">{t(languageContext.language, "name")}</Radio>
 					</div>
 				</AriaRadiogroup>
 				{/* Use flex flex-col to reset <textarea> */}
@@ -270,7 +274,7 @@ function SectionClipboard() {
 						tag="textarea"
 						className="p-calc($form-size_*_2_/_3) aspect-1.75 rounded-24 [color]-$fill-color bg-$gray-color
 						[&::placeholder]:[color]-$soft-fill-color [&:focus]:(bg-$base-color shadow-$inset-hairline-shadow)"
-						placeholder="Click to copy an icon"
+						placeholder={t(languageContext.language, "clickToCopyIcon")}
 						value={clipboard}
 						readOnly
 					/>
@@ -286,7 +290,7 @@ function SectionClipboard() {
 									download(filename, clipboard)
 								}}
 							>
-								DOWNLOAD
+								{t(languageContext.language, "download")}
 							</TextareaButton>
 						)}
 						<TextareaButton
@@ -298,7 +302,7 @@ function SectionClipboard() {
 								navigator.clipboard.writeText(clipboard)
 							}}
 						>
-							COPY
+							{t(languageContext.language, "copy")}
 						</TextareaButton>
 					</div>
 				</div>
@@ -306,14 +310,14 @@ function SectionClipboard() {
 				{copyAs === "code" && (
 					<>
 						<Checkbox checked={strictJsx} setChecked={setStrictJsx}>
-							STRICT JSX
+							{t(languageContext.language, "strictJsx")}
 						</Checkbox>
 						<Checkbox checked={exportComponent} setChecked={setExportComponent}>
-							EXPORT COMPONENT
+							{t(languageContext.language, "exportComponent")}
 						</Checkbox>
 						{exportComponent && (
 							<Checkbox checked={typescript} setChecked={setTypescript}>
-								TYPESCRIPT
+								{t(languageContext.language, "typescript")}
 							</Checkbox>
 						)}
 					</>
@@ -321,7 +325,7 @@ function SectionClipboard() {
 				{copyAs === "name" && (
 					<>
 						<Checkbox checked={addImportStatement} setChecked={setAddImportStatement}>
-							ADD IMPORT STATEMENT
+							{t(languageContext.language, "addImportStatement")}
 						</Checkbox>
 						<AriaRadiogroup groupValue={framework} setGroupValue={setFramework as Dispatch<SetStateAction<string>>}>
 							<div className="grid grid-cols-3 gap-10">
@@ -347,6 +351,7 @@ function SectionClipboard() {
 
 export function Sidebar2() {
 	const { iconset } = useContext(SearchContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	return (
 		<>
@@ -382,13 +387,13 @@ export function Sidebar2() {
 							[font-weight]-700 [color]-white
 								bg-black"
 							>
-								SPONSOR
+								{t(languageContext.language, "sponsor")}
 							</styled.TypographySmallCaps>
 						</div>
 						{/* TODO: Unfortunately we need to use !important here because UnoCSS
 						seems to sort class names */}
 						<styled.TypographySans className="![line-height]-1.4 [color]-$fill-color">
-							<span className="[text-decoration]-underline_red_wavy">Spellng</span> and Grammar Checker for Figma
+							<span className="[text-decoration]-underline_red_wavy">Spellng</span> {t(languageContext.language, "spellCheckerForFigma")}
 						</styled.TypographySans>
 					</div>
 				</a>

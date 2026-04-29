@@ -5,14 +5,17 @@ import type { manifest as manifestV2 } from "../data/manifest@2.1.1"
 import { createContext, Dispatch, LazyExoticComponent, PropsWithChildren, SetStateAction, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { stringifySvgElement } from "../../scripts/stringify-svg-element"
 import { cache } from "../cache"
-import { ICON_SIZE_MAX, ICON_SIZE_MIN, ICON_STROKE_WIDTH_MAX, ICON_STROKE_WIDTH_MIN, INITIAL_ICON_SIZE, INITIAL_ICON_STROKE_WIDTH, INITIAL_ICONSET } from "../constants"
+import { ICON_SIZE_MAX, ICON_SIZE_MIN, ICON_STROKE_WIDTH_MAX, ICON_STROKE_WIDTH_MIN, INITIAL_ICON_SIZE, INITIAL_ICON_STROKE_WIDTH, INITIAL_ICONSET, INITIAL_LANGUAGE } from "../constants"
 import { toKebabCase, toTitleCase } from "../lib/cases"
 import { detab, tab } from "../lib/format"
 import { searchParams } from "../lib/search-params"
-import { CopyAs, CopyAsValue, Frameworks, FrameworkValue, Iconsets, IconsetValue } from "../types"
+import { CopyAs, CopyAsValue, Frameworks, FrameworkValue, Iconsets, IconsetValue, Languages, LanguageValue } from "../types"
+import { t } from "../i18n/translations"
 
 import TAGS_V1 from "../data/hero-v1-tags.json"
 import TAGS_V2 from "../data/hero-v2-tags.json"
+import TAGS_V1_ZH from "../data/hero-v1-tags-zh.json"
+import TAGS_V2_ZH from "../data/hero-v2-tags-zh.json"
 
 export const SearchConfigContext =
 	createContext<{
@@ -42,6 +45,14 @@ export const SetSearchConfigContext =
 		setFramework:          Dispatch<SetStateAction<FrameworkValue>>
 		resetAll:              () => void
 		resetClipboard:        () => void
+	} | null>(null)
+export const LanguageContext =
+	createContext<{
+		language:              LanguageValue
+	} | null>(null)
+export const SetLanguageContext =
+	createContext<{
+		setLanguage:           Dispatch<SetStateAction<LanguageValue>>
 	} | null>(null)
 export const SearchContext =
 	createContext<{
@@ -80,6 +91,10 @@ export function StateProvider({ children }: PropsWithChildren) {
 
 	//////////////////////////////////////////////////////////////////////////////
 
+	const [language, setLanguage] = useState<LanguageValue>(() => searchParams.string<LanguageValue>({ key: "language", oneOf: Languages, initialValue: INITIAL_LANGUAGE }))
+
+	//////////////////////////////////////////////////////////////////////////////
+
 	const [iconset, setIconset] = useState(() => searchParams.string<IconsetValue>({ key: "iconset", oneOf: Iconsets, initialValue: INITIAL_ICONSET }))
 
 	const [manifest, Icon] = useMemo(() => {
@@ -88,11 +103,14 @@ export function StateProvider({ children }: PropsWithChildren) {
 
 	const [search, setSearch] = useState(() => searchParams.string({ key: "search", initialValue: "" }))
 	const _canonicalSearch = useMemo(() => {
+		if (language === "zh-CN") {
+			return search.trim()
+		}
 		const str = search.replace(/^[\s-]+|[\s-]+$/g, "") // [··]Hello,··world![··]
 			.replace(/[\s-]+/g, " ")                         // Hello[··]world!
 			.replace(/[^a-zA-Z0-9\s]/g, "")                  // Hello·world[!]
 		return toTitleCase(str)
-	}, [search])
+	}, [search, language])
 
 	//// const searchResults = React.useMemo(() => {
 	//// 	if (_results === null) return null
@@ -128,34 +146,52 @@ export function StateProvider({ children }: PropsWithChildren) {
 		const a: { name: string, indexes: readonly [number, number] | null }[] = []
 		const b: { name: string, indexes: readonly [number, number] | null }[] = []
 		if (_canonicalSearch === "") { return _searchResultsFallback }
-		for (const name of manifest) {
-			const indexes = searchImpl(name, _canonicalSearch)
-			if (indexes !== null) {
-				a.push({ name, indexes })
+
+		let TAGS: typeof TAGS_V1 | typeof TAGS_V2
+		if (language === "zh-CN") {
+			if (iconset.startsWith("v2")) {
+				TAGS = TAGS_V2_ZH
 			} else {
-				let TAGS: typeof TAGS_V1 |  typeof TAGS_V2
-				if (iconset.startsWith("v2")) {
-					TAGS = TAGS_V2
-				} else {
-					TAGS = TAGS_V1
-				}
+				TAGS = TAGS_V1_ZH
+			}
+		} else {
+			if (iconset.startsWith("v2")) {
+				TAGS = TAGS_V2
+			} else {
+				TAGS = TAGS_V1
+			}
+		}
+
+		for (const name of manifest) {
+			if (language === "zh-CN") {
 				const tags = TAGS[toKebabCase(name) as keyof typeof TAGS]
-				//// console.log(tags)
 				if (tags !== undefined) {
-					//// console.log({ tags, key: _canonicalSearch.toLowerCase() })
-					//// console.log(JSON.stringify({ search: _canonicalSearch.toLowerCase(), name: toKebabCase(name), tags }))
-					console.log({ tags })
 					for (const tag of tags) {
-						if (tag.startsWith(_canonicalSearch.toLowerCase())) {
+						if (tag.includes(_canonicalSearch)) {
 							b.push({ name, indexes: null })
 							break
+						}
+					}
+				}
+			} else {
+				const indexes = searchImpl(name, _canonicalSearch)
+				if (indexes !== null) {
+					a.push({ name, indexes })
+				} else {
+					const tags = TAGS[toKebabCase(name) as keyof typeof TAGS]
+					if (tags !== undefined) {
+						for (const tag of tags) {
+							if (tag.startsWith(_canonicalSearch.toLowerCase())) {
+								b.push({ name, indexes: null })
+								break
+							}
 						}
 					}
 				}
 			}
 		}
 		return [...a, ...b]
-	}, [_canonicalSearch, _searchResultsFallback, iconset, manifest])
+	}, [_canonicalSearch, _searchResultsFallback, iconset, manifest, language])
 
 	//////////////////////////////////////////////////////////////////////////////
 
@@ -234,56 +270,64 @@ export function StateProvider({ children }: PropsWithChildren) {
 	}, [])
 
 	return <>
-		<SearchConfigContext.Provider value={useMemo(() => ({
-			size,
-			strokeWidth,
-			selectedName,
-			selectedSvgElement,
-			copyAs,
-			strictJsx,
-			exportComponent,
-			typescript,
-			addImportStatement,
-			framework,
-			clipboard,
-		}), [addImportStatement, clipboard, copyAs, exportComponent, framework, selectedName, selectedSvgElement, size, strictJsx, strokeWidth, typescript])}>
-			<SetSearchConfigContext.Provider value={useMemo(() => ({
-				setIconset,
-				setSize,
-				setStrokeWidth,
-				setSelectedName,
-				setSelectedSvgElement,
-				setCopyAs,
-				setStrictJsx,
-				setExportComponent,
-				setTypescript,
-				setAddImportStatement,
-				setFramework,
-				resetAll: resetAllSearchConfig,
-				resetClipboard,
-			}), [resetAllSearchConfig, resetClipboard])}>
-				<SearchContext.Provider value={useMemo(() => ({
-					iconset,
-					manifest,
-					Icon,
-					search,
-					searchResults,
-				}), [Icon, iconset, manifest, search, searchResults])}>
-					<SetSearchContext.Provider value={useMemo(() => ({
+		<LanguageContext.Provider value={useMemo(() => ({
+			language,
+		}), [language])}>
+			<SetLanguageContext.Provider value={useMemo(() => ({
+				setLanguage,
+			}), [setLanguage])}>
+				<SearchConfigContext.Provider value={useMemo(() => ({
+					size,
+					strokeWidth,
+					selectedName,
+					selectedSvgElement,
+					copyAs,
+					strictJsx,
+					exportComponent,
+					typescript,
+					addImportStatement,
+					framework,
+					clipboard,
+				}), [addImportStatement, clipboard, copyAs, exportComponent, framework, selectedName, selectedSvgElement, size, strictJsx, strokeWidth, typescript])}>
+					<SetSearchConfigContext.Provider value={useMemo(() => ({
 						setIconset,
-						setSearch,
-						resetAll: resetAllSearch,
-					}), [resetAllSearch])}>
-						<ClipboardEffect />
-						{/* <RestoreSelectedSvgElementEffect /> */}
-						<VisibilityChangeEffect />
-						<CastSizeAndStrokeWidthAsCSSVariablesEffect />
-						<URLSearchParamsEffect />
-						{children}
-					</SetSearchContext.Provider>
-				</SearchContext.Provider>
-			</SetSearchConfigContext.Provider>
-		</SearchConfigContext.Provider>
+						setSize,
+						setStrokeWidth,
+						setSelectedName,
+						setSelectedSvgElement,
+						setCopyAs,
+						setStrictJsx,
+						setExportComponent,
+						setTypescript,
+						setAddImportStatement,
+						setFramework,
+						resetAll: resetAllSearchConfig,
+						resetClipboard,
+					}), [resetAllSearchConfig, resetClipboard])}>
+						<SearchContext.Provider value={useMemo(() => ({
+							iconset,
+							manifest,
+							Icon,
+							search,
+							searchResults,
+						}), [Icon, iconset, manifest, search, searchResults])}>
+							<SetSearchContext.Provider value={useMemo(() => ({
+								setIconset,
+								setSearch,
+								resetAll: resetAllSearch,
+							}), [resetAllSearch])}>
+								<ClipboardEffect />
+								{/* <RestoreSelectedSvgElementEffect /> */}
+								<VisibilityChangeEffect />
+								<CastSizeAndStrokeWidthAsCSSVariablesEffect />
+								<URLSearchParamsEffect />
+								{children}
+							</SetSearchContext.Provider>
+						</SearchContext.Provider>
+					</SetSearchConfigContext.Provider>
+				</SearchConfigContext.Provider>
+			</SetLanguageContext.Provider>
+		</LanguageContext.Provider>
 	</>
 }
 
@@ -329,24 +373,28 @@ function ClipboardEffect() {
 
 function VisibilityChangeEffect() {
 	const search = useContext(SearchContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	useEffect(() => {
 		function handleVisibilityChange(e?: Event) {
 			if (document.visibilityState === "visible") {
 				if (search.searchResults.length === search.manifest.length) {
-					document.title = "Heroicons"
+					document.title = t(languageContext.language, "heroicons")
 				} else {
 					const length = search.searchResults.length
-					document.title = `Heroicons — ${length} icon${length === 1 ? "" : "s"}`
+					const iconText = length === 1
+						? t(languageContext.language, "iconsFound")
+						: t(languageContext.language, "iconsFoundPlural")
+					document.title = `${t(languageContext.language, "heroicons")} — ${length} ${iconText}`
 				}
 			} else {
-				document.title = "Heroicons"
+				document.title = t(languageContext.language, "heroicons")
 			}
 		}
 		handleVisibilityChange()
 		window.addEventListener("visibilitychange", handleVisibilityChange, false)
 		return () => window.removeEventListener("visibilitychange", handleVisibilityChange, false)
-	}, [search.manifest.length, search.searchResults.length])
+	}, [search.manifest.length, search.searchResults.length, languageContext.language])
 
 	return <></>
 }
@@ -366,6 +414,7 @@ function CastSizeAndStrokeWidthAsCSSVariablesEffect() {
 function URLSearchParamsEffect() {
 	const searchConfig = useContext(SearchConfigContext)!
 	const search = useContext(SearchContext)!
+	const languageContext = useContext(LanguageContext)!
 
 	useEffect(() => {
 		const timeoutId = window.setTimeout(() => {
@@ -380,6 +429,7 @@ function URLSearchParamsEffect() {
 				...(searchConfig.typescript         !== false                     && { "typescript":         "" + searchConfig.typescript }),
 				...(searchConfig.addImportStatement !== true                      && { "addImportStatement": "" + searchConfig.addImportStatement }),
 				...(searchConfig.framework          !== "svg"                     && { "framework":          "" + searchConfig.framework }),
+				...(languageContext.language        !== INITIAL_LANGUAGE          && { "language":           "" + languageContext.language }),
 			})
 			const paramsStr = params.toString()
 			window.history.replaceState({}, "", paramsStr === "" ? "/" : `/?${paramsStr}`)
