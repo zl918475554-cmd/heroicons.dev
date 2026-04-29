@@ -10,6 +10,7 @@ import "./css/typography.scss"
 
 import { createRoot } from "react-dom/client"
 import { App } from "./app"
+import { AuthProvider } from "./providers/auth"
 import { ProgressBarProvider } from "./progress-bar"
 import { SidebarProvider } from "./providers/sidebars"
 import { StateProvider } from "./providers/state"
@@ -25,13 +26,15 @@ import { StateProvider } from "./providers/state"
 
 function ProvidedApp() {
 	return <>
-		<ProgressBarProvider>
-			<SidebarProvider>
-				<StateProvider>
-					<App />
-				</StateProvider>
-			</SidebarProvider>
-		</ProgressBarProvider>
+		<AuthProvider>
+			<ProgressBarProvider>
+				<SidebarProvider>
+					<StateProvider>
+						<App />
+					</StateProvider>
+				</SidebarProvider>
+			</ProgressBarProvider>
+		</AuthProvider>
 	</>
 }
 

@@ -25,6 +25,7 @@ import {
 } from "./icon-config";
 import { Icon } from "./lib/react/icon";
 import { DispatchProgressBarContext } from "./progress-bar";
+import { useAuth, useAuthActions } from "./providers/auth";
 import { SearchContext, SetSearchContext } from "./providers/state";
 import { IconsetValue } from "./types";
 
@@ -83,7 +84,22 @@ function NavItemLink({
 	);
 }
 
-export function Sidebar1() {
+function UserIcon(props: SVGAttributes<SVGSVGElement>) {
+	return (
+		<svg fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" {...props}>
+			<path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+		</svg>
+	);
+}
+
+interface Sidebar1Props {
+	onOpenAuth: () => void;
+	onShowFavorites?: () => void;
+}
+
+export function Sidebar1({ onOpenAuth, onShowFavorites }: Sidebar1Props) {
+	const { currentUser, isAuthenticated, favorites } = useAuth();
+	const { logout } = useAuthActions();
 	const { iconset } = useContext(SearchContext)!;
 	const { start, end } = useContext(DispatchProgressBarContext)!;
 	const { setIconset: _setIconset } = useContext(SetSearchContext)!;
@@ -142,6 +158,28 @@ export function Sidebar1() {
 						</a>
 					</styled.TypographySans>
 				</div>
+
+				<nav className="flex flex-col gap-16">
+					{isAuthenticated ? (
+						<div>
+							<NavItemTitle>用户: {currentUser?.username}</NavItemTitle>
+							<NavItem icon={HeartIcon} onClick={onShowFavorites}>
+								收藏夹 ({favorites.length})
+							</NavItem>
+							<NavItem icon={UserIcon} onClick={logout}>
+								退出登录
+							</NavItem>
+						</div>
+					) : (
+						<div>
+							<NavItemTitle>用户</NavItemTitle>
+							<NavItem icon={UserIcon} onClick={onOpenAuth}>
+								登录 / 注册
+							</NavItem>
+						</div>
+					)}
+				</nav>
+
 				<nav className="flex flex-col gap-16">
 					<div>
 						<NavItemTitle>VERSION 2</NavItemTitle>

@@ -5,6 +5,10 @@ import { iota } from "./lib/iota"
 import { DispatchProgressBarContext } from "./progress-bar"
 import { SidebarContext } from "./providers/sidebars"
 import { SearchContext, SetSearchConfigContext, SetSearchContext } from "./providers/state"
+import { useAuth, useAuthActions } from "./providers/auth"
+import { HeartIcon } from "./icon-config"
+import { Icon } from "./lib/react/icon"
+import { AriaButton } from "./aria/aria-button"
 
 export function SearchBar() {
 	const { search } = useContext(SearchContext)!
@@ -98,32 +102,82 @@ function Highlight({ children, indexes }: PropsWithChildren<{ indexes: readonly 
 	}
 }
 
-export function SearchResults() {
+interface SearchResultsProps {
+	onOpenAuth?: () => void
+}
+
+export function SearchResults({ onOpenAuth }: SearchResultsProps) {
 	const { setSidebar2 } = useContext(SidebarContext)!
+	const { iconset } = useContext(SearchContext)!
 	const { Icon, searchResults } = useContext(SearchContext)!
 	const { setSelectedName, setSelectedSvgElement } = useContext(SetSearchConfigContext)!
+	const { isAuthenticated } = useAuth()
+	const { addFavorite, removeFavorite, isFavorite } = useAuthActions()
 
 	return <>
 		<Suspense fallback={<SkeletonFallback />}>
 			<GridScaffold>
-				{searchResults.map(({ name, indexes }) =>
-					<div key={name} className="flex flex-col gap-8">
-						<button className="flex justify-center align-center h-$grid-item-size w-$grid-item-size" onClick={e => {
-							setSidebar2(true)
-							setSelectedName(name)
-							setSelectedSvgElement(e.currentTarget.querySelector("svg"))
-						}}>
-							<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={name} />
-						</button>
-						<div className="flex justify-center align-center h-24">
-							<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
-								<Highlight indexes={indexes}>
-									{name}
-								</Highlight>
-							</styled.TypographySearchResult>
+				{searchResults.map(({ name, indexes }) => {
+					const favorited = isFavorite(name, iconset)
+					return (
+						<div key={name} className="flex flex-col gap-8 relative">
+							{isAuthenticated && (
+								<AriaButton
+									onClick={e => {
+										e.stopPropagation()
+										if (favorited) {
+											removeFavorite(name, iconset)
+										} else {
+											addFavorite(name, iconset)
+										}
+									}}
+									className="absolute top-8 right-8 z-10"
+								>
+									<div className={`h-24 w-24 rounded-1e3 flex justify-center align-center
+										${favorited ? 'bg-red-100' : 'bg-$gray-color'}
+										shadow-$inset-hairline-shadow`}>
+										<Icon
+											className={`h-14 w-14
+												${favorited ? '[color]-red-500 fill-red-500' : '[color]-$soft-fill-color'}`}
+											icon={HeartIcon}
+										/>
+									</div>
+								</AriaButton>
+							)}
+							{!isAuthenticated && onOpenAuth && (
+								<AriaButton
+									onClick={e => {
+										e.stopPropagation()
+										onOpenAuth()
+									}}
+									className="absolute top-8 right-8 z-10"
+								>
+									<div className="h-24 w-24 rounded-1e3 flex justify-center align-center
+										bg-$gray-color shadow-$inset-hairline-shadow opacity-50 hover:opacity-100">
+										<Icon
+											className="h-14 w-14 [color]-$soft-fill-color"
+											icon={HeartIcon}
+										/>
+									</div>
+								</AriaButton>
+							)}
+							<button className="flex justify-center align-center h-$grid-item-size w-$grid-item-size" onClick={e => {
+								setSidebar2(true)
+								setSelectedName(name)
+								setSelectedSvgElement(e.currentTarget.querySelector("svg"))
+							}}>
+								<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={name} />
+							</button>
+							<div className="flex justify-center align-center h-24">
+								<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
+									<Highlight indexes={indexes}>
+										{name}
+									</Highlight>
+								</styled.TypographySearchResult>
+							</div>
 						</div>
-					</div>
-				)}
+					)
+				})}
 			</GridScaffold>
 		</Suspense>
 	</>
