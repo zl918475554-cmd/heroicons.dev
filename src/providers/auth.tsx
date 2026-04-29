@@ -1,7 +1,7 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from "react"
-import { hashPassword, verifyPassword } from "./crypto"
-import { storage } from "./storage"
-import { Favorite, LoginData, RegisterData, User } from "./types"
+import { hashPassword, verifyPassword } from "../auth/crypto"
+import { storage } from "../auth/storage"
+import { Favorite, LoginData, RegisterData, User } from "../auth/types"
 
 export const AuthContext = createContext<{
 	currentUser: User | null
