@@ -226,17 +226,26 @@ function SectionStrokeWidth() {
 
 function applyColorToSvg(svgElement: SVGSVGElement, color: string): string {
 	const cloned = svgElement.cloneNode(true) as SVGSVGElement
-	cloned.style.color = color
+
+	const svgFill = cloned.getAttribute("fill")
+	const svgStroke = cloned.getAttribute("stroke")
+
+	if (svgFill === "currentColor") {
+		cloned.setAttribute("fill", color)
+	}
+	if (svgStroke === "currentColor") {
+		cloned.setAttribute("stroke", color)
+	}
 
 	cloned.querySelectorAll("*").forEach((el) => {
 		const element = el as SVGElement
 
 		const fill = element.getAttribute("fill")
-		if (fill === "currentColor" || fill === null) {
+		const stroke = element.getAttribute("stroke")
+
+		if (fill === "currentColor") {
 			element.setAttribute("fill", color)
 		}
-
-		const stroke = element.getAttribute("stroke")
 		if (stroke === "currentColor") {
 			element.setAttribute("stroke", color)
 		}
