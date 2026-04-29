@@ -224,6 +224,141 @@ function SectionStrokeWidth() {
 	)
 }
 
+function applyColorToSvg(svgElement: SVGSVGElement, color: string): string {
+	const cloned = svgElement.cloneNode(true) as SVGSVGElement
+	cloned.style.color = color
+
+	cloned.querySelectorAll("*").forEach((el) => {
+		const element = el as SVGElement
+
+		const fill = element.getAttribute("fill")
+		if (fill === "currentColor" || fill === null) {
+			element.setAttribute("fill", color)
+		}
+
+		const stroke = element.getAttribute("stroke")
+		if (stroke === "currentColor") {
+			element.setAttribute("stroke", color)
+		}
+	})
+
+	cloned.removeAttribute("class")
+	cloned.removeAttribute("style")
+
+	return cloned.outerHTML
+}
+
+function SectionBatchOperations() {
+	const { selectedNames, selectedSvgElements, batchColor, exportComponent, typescript } =
+		useContext(SearchConfigContext)!
+	const { setBatchColor, clearAllSelections } = useContext(SetSearchConfigContext)!
+
+	const extension = useMemo(() => {
+		let ext = "svg"
+		if (exportComponent) {
+			ext = typescript ? "tsx" : "jsx"
+		}
+		return ext
+	}, [exportComponent, typescript])
+
+	const handleBatchDownload = () => {
+		if (selectedNames.length === 0) return
+
+		selectedNames.forEach((name, index) => {
+			const svgElement = selectedSvgElements.get(name)
+			if (svgElement) {
+				setTimeout(() => {
+					const svgContent = applyColorToSvg(svgElement, batchColor)
+					const filename = `${name}.${extension}`
+					download(filename, svgContent)
+				}, index * 200)
+			}
+		})
+	}
+
+	return (
+		<>
+			<section className="py-$sidebar-2-inset-y px-$sidebar-2-inset-x flex flex-col gap-10 [&:nth-child(1)]:pt-48">
+				<div className="flex justify-space-between align-center h-20">
+					<Label>BATCH OPERATIONS</Label>
+					<AltLabel>{selectedNames.length} SELECTED</AltLabel>
+				</div>
+
+				<div className="flex flex-col gap-10">
+					<div className="flex gap-10">
+						<div className="flex-1">
+							<AltLabel>BATCH COLOR</AltLabel>
+						</div>
+					</div>
+
+					<div className="flex gap-10">
+						<AriaButton
+							onClick={(e) => {
+								const input = document.createElement("input")
+								input.type = "color"
+								input.value = batchColor
+								input.addEventListener("change", (ev) => {
+									setBatchColor((ev.target as HTMLInputElement).value)
+								})
+								input.click()
+							}}
+						>
+							<div className="flex gap-10">
+								<div
+									className="w-24 h-24 rounded-1e3 shadow-$inset-hairline-shadow"
+									style={{ backgroundColor: batchColor }}
+								/>
+								<OutlinedValue>{batchColor.toUpperCase()}</OutlinedValue>
+							</div>
+						</AriaButton>
+					</div>
+
+					<div className="flex gap-10">
+						<TextareaButton
+							icon={ArrowDownTrayIcon}
+							onClick={handleBatchDownload}
+						>
+							DOWNLOAD ALL ({selectedNames.length})
+						</TextareaButton>
+					</div>
+
+					{selectedNames.length > 0 && (
+						<div className="flex gap-10">
+							<AriaButton onClick={clearAllSelections}>
+								<div className="px-calc($form-size_/_2) flex align-center gap-8 h-$form-size rounded-1e3 bg-$gray-color shadow-$inset-shadow [[role=button]:hover:active_&]:(bg-red-500 shadow-$inset-shadow)">
+									<Icon
+										className="h-16 w-16 [stroke-width]-2 [color]-$soft-fill-color [[role=button]:hover:active_&]:[color]-WHITE"
+										icon={ArrowPathIcon}
+									/>
+									<styled.TypographyCaps className="[color]-$soft-fill-color [[role=button]:hover:active_&]:[color]-WHITE">
+										CLEAR SELECTION
+									</styled.TypographyCaps>
+								</div>
+							</AriaButton>
+						</div>
+					)}
+
+					{selectedNames.length > 0 && (
+						<div className="flex flex-col gap-8 max-h-160 overflow-y-auto">
+							{selectedNames.map((name) => (
+								<div key={name} className="flex align-center gap-8">
+									<div
+										className="w-8 h-8 rounded-1e3"
+										style={{ backgroundColor: batchColor }}
+									/>
+									<styled.TypographyCode className="[color]-$soft-fill-color text-12">
+										{name}
+									</styled.TypographyCode>
+								</div>
+							))}
+						</div>
+					)}
+				</div>
+			</section>
+		</>
+	)
+}
+
 function SectionClipboard() {
 	const { selectedName, copyAs, strictJsx, exportComponent, typescript, addImportStatement, framework, clipboard } =
 		useContext(SearchConfigContext)!
@@ -237,7 +372,6 @@ function SectionClipboard() {
 		resetClipboard,
 	} = useContext(SetSearchConfigContext)!
 
-	// TODO: Move to primary state
 	const extension = useMemo(() => {
 		let extension = "svg"
 		if (exportComponent) {
@@ -357,6 +491,8 @@ export function Sidebar2() {
 					<SectionStrokeWidth />
 				</>
 			)}
+			<Hairline />
+			<SectionBatchOperations />
 			<Hairline />
 			<SectionClipboard />
 			<Hairline />
