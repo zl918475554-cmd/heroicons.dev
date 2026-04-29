@@ -6,7 +6,7 @@ import { HeartIcon } from "./icon-config"
 import { Icon } from "./lib/react/icon"
 import { cache } from "./cache"
 import { SidebarContext } from "./providers/sidebars"
-import { SearchContext, SetSearchConfigContext } from "./providers/state"
+import { SetSearchConfigContext } from "./providers/state"
 import { useAuth, useAuthActions } from "./providers/auth"
 import { Favorite } from "./auth/types"
 
@@ -63,7 +63,7 @@ function FavoritesSection({
 	const { setSelectedName, setSelectedSvgElement } = useContext(SetSearchConfigContext)!
 	const { removeFavorite } = useAuthActions()
 
-	const [manifest, Icon] = cache.get(iconset as any)
+	const [manifest, IconSet] = cache.get(iconset as any)
 
 	return (
 		<>
@@ -99,7 +99,7 @@ function FavoritesSection({
 									setSelectedSvgElement(e.currentTarget.querySelector("svg"))
 								}}
 							>
-								<Icon className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={fav.iconName} />
+								<IconSet className="h-32 w-32 [color]-$fill-color" style={iconStyles} name={fav.iconName} />
 							</button>
 							<div className="flex justify-center align-center h-24">
 								<styled.TypographySearchResult className="[color]-$soft-fill-color ellipsis [-webkit-user-select]-all [user-select]-all">
